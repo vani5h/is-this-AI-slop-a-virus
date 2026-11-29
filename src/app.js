@@ -8,7 +8,7 @@ import {
 } from './ai-audit.js';
 
 // Configure your deployed Cloudflare Worker URL here:
-const AI_AUDIT_WORKER_URL = 'https://is-this-ai-slop-a-virus-audit.YOUR_SUBDOMAIN.workers.dev/audit';
+const AI_AUDIT_WORKER_URL = 'https://is-this-ai-slop-a-virus-audit.pkayden0920.workers.dev/';
 
 const SESSION_TOKEN_KEY = 'gh_triage_pat';
 

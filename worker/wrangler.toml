@@ -5,7 +5,7 @@ compatibility_date = "2026-11-01"
 [vars]
 # Replace with your actual GitHub Pages origin before deploying (e.g. "https://octocat.github.io")
 # localhost / 127.0.0.1 origins are automatically allowed in worker/index.js for local testing.
-ALLOWED_ORIGIN = "https://YOUR_USERNAME.github.io"
+ALLOWED_ORIGIN = "https://vani5h.github.io"
 
 # Set your Gemini API key as a Cloudflare secret (never commit it here):
 #   npx wrangler secret put GEMINI_API_KEY
