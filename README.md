@@ -1,10 +1,18 @@
+<div align="center">
 # is-this-AI-slop-a-virus
 
 **IT IS NOT A GUARANTEE THAT THERE IS NO MALWARE. Rather, if it flags something malicious, then there was a low-effort malware. A clean result only means no obvious threats were found..**
 
-Client-side static triage scanner for public GitHub repositories. Checks install hooks, credential/exfiltration patterns, obfuscated execution, and prompt injections before you clone or run a repo.
+This is merely a tool to quickly check if AI slop repo contains a low effort attempt to hide malicious code in there, not a high-level security measure.
 
 Live site: https://vani5h.github.io/is-this-AI-slop-a-virus/
+
+</div>
+
+---
+
+Client-side static triage scanner for public GitHub repositories. Checks install hooks, credential/exfiltration patterns, obfuscated execution, and prompt injections before you clone or run a repo.
+
 
 > Static scanning and AI triage are heuristic aids, not a full security audit. Obfuscated code, runtime downloads, or files beyond the 50-file cap won't all be caught. Always inspect untrusted repos in an isolated environment.
 
