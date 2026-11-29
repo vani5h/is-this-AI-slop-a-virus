@@ -64,9 +64,6 @@ function findLineNumber(lines, pattern, startIndex = 0) {
   return 1;
 }
 
-/**
- * Helper to build line-by-line regex rules cleanly.
- */
 function scanLinesWithRegex(lines, regex, buildSnippet) {
   const hits = [];
   for (let i = 0; i < lines.length; i += 1) {
@@ -86,10 +83,6 @@ function scanLinesWithRegex(lines, regex, buildSnippet) {
   return hits;
 }
 
-/**
- * Modular static detection rules.
- * Each rule defines: id, name, severity ('HIGH' | 'MEDIUM' | 'LOW'), why, appliesTo(filePath), detect(ctx).
- */
 export const DETECTION_RULES = [
   {
     id: 'npm-install-hook',
@@ -329,9 +322,6 @@ function encodeGitHubBlobUrl({ owner, repo, branch, filePath, line }) {
   return `https://github.com/${encOwner}/${encRepo}/blob/${encBranch}/${encPath}#L${line}`;
 }
 
-/**
- * Scan fetched files against all applicable modular rules and compute risk score + verdict.
- */
 export function scanFiles({ owner, repo, branch, files, rules = DETECTION_RULES }) {
   const findings = [];
   const counts = { HIGH: 0, MEDIUM: 0, LOW: 0 };

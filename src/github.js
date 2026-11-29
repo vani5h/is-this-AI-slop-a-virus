@@ -1,14 +1,7 @@
 const GITHUB_API_BASE = 'https://api.github.com';
 const RAW_GITHUB_BASE = 'https://raw.githubusercontent.com';
-const MAX_RAW_BYTES = 512 * 1024; // 512 KB per file to prevent browser lag
+const MAX_RAW_BYTES = 512 * 1024;
 
-/**
- * Parse a public GitHub repository URL into { owner, repo, branch }.
- * Supports forms like:
- *   https://github.com/owner/repo
- *   https://github.com/owner/repo.git
- *   https://github.com/owner/repo/tree/main
- */
 export function parseGitHubRepoUrl(rawUrl) {
   const trimmed = (rawUrl || '').trim();
   if (!trimmed) {
@@ -86,7 +79,6 @@ async function handleApiError(response, contextLabel) {
       apiMessage = body.message;
     }
   } catch {
-    // Ignore JSON parse failures on error responses
   }
 
   if (response.status === 401) {
@@ -112,9 +104,6 @@ async function handleApiError(response, contextLabel) {
   throw new Error(`GitHub API error (${response.status}) while ${contextLabel}: ${apiMessage || response.statusText}`);
 }
 
-/**
- * Fetch repository metadata (default branch) and recursive git tree.
- */
 export async function fetchRepoTree({ owner, repo, branch, token, signal }) {
   const headers = buildApiHeaders(token);
   const encOwner = encodeURIComponent(owner);
@@ -165,9 +154,6 @@ function encodeRepoPath(path) {
     .join('/');
 }
 
-/**
- * Fetch raw file contents via raw.githubusercontent.com with bounded concurrency.
- */
 export async function fetchRawFiles({
   owner,
   repo,

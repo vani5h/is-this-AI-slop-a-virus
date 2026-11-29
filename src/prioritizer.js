@@ -95,9 +95,6 @@ function shouldSkipPath(path) {
   return false;
 }
 
-/**
- * Assign priority tier (1 = highest, 4 = root README fallback, null = not prioritized).
- */
 function classifyPriority(path) {
   const lowerPath = path.toLowerCase();
   const segments = lowerPath.split('/');
@@ -127,7 +124,7 @@ function classifyPriority(path) {
     return { tier: 3, category: 'Source Code' };
   }
 
-  // Tier 4: Root README.md (commonly targeted for prompt injection if slots remain)
+  // Tier 4: Root README.md
   if (lowerPath === 'readme.md') {
     return { tier: 4, category: 'Documentation' };
   }
@@ -135,9 +132,6 @@ function classifyPriority(path) {
   return null;
 }
 
-/**
- * Filter and prioritize repository tree entries up to MAX_SCAN_FILES.
- */
 export function prioritizeFiles(treeEntries, maxFiles = MAX_SCAN_FILES) {
   const candidates = [];
   let totalBlobs = 0;

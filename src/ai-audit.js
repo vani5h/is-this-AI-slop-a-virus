@@ -10,10 +10,6 @@ export class AiTriageError extends Error {
   }
 }
 
-/**
- * Build a JSON payload for POST /audit guaranteed to stay within the 15 KB Worker cap.
- * Prioritizes HIGH -> MEDIUM -> LOW findings.
- */
 export function buildAuditPayload({ owner, repo, findings }) {
   const repoName = `${owner}/${repo}`;
   const sorted = [...findings].sort(
@@ -59,15 +55,12 @@ export function isWorkerConfigured(workerUrl) {
     return false;
   }
   const trimmed = workerUrl.trim();
-  if (!trimmed || trimmed.includes('YOUR_SUBDOMAIN')) {
+  if (!trimmed) {
     return false;
   }
   return /^https?:\/\//i.test(trimmed);
 }
 
-/**
- * Send flagged snippets to the Cloudflare Worker AI triage proxy.
- */
 export async function requestAiTriage({ workerUrl, owner, repo, findings, signal }) {
   if (!isWorkerConfigured(workerUrl)) {
     throw new AiTriageError(
@@ -149,9 +142,6 @@ function getSafeFence(text) {
   return '`'.repeat(Math.max(3, maxLen + 1));
 }
 
-/**
- * Format scan results into a ready-to-paste Markdown prompt for any LLM chat.
- */
 export function formatAuditMarkdownPrompt({
   repoUrl,
   owner,
@@ -202,9 +192,6 @@ export function formatAuditMarkdownPrompt({
   return sections.join('\n');
 }
 
-/**
- * Copy text to clipboard with fallback for restricted contexts.
- */
 export async function copyTextToClipboard(text) {
   if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
     await navigator.clipboard.writeText(text);

@@ -7,8 +7,7 @@ import {
   copyTextToClipboard,
 } from './ai-audit.js';
 
-// Configure your deployed Cloudflare Worker URL here:
-const AI_AUDIT_WORKER_URL = 'https://is-this-ai-slop-a-virus-audit.pkayden0920.workers.dev/';
+const AI_AUDIT_WORKER_URL = 'https://is-this-ai-slop-a-virus-audit.pkayden0920.workers.dev/audit';
 
 const SESSION_TOKEN_KEY = 'gh_triage_pat';
 
@@ -54,7 +53,6 @@ function loadSessionToken() {
       elements.tokenInput.value = saved;
     }
   } catch {
-    // Ignore sessionStorage restrictions in strict privacy modes
   }
 }
 
@@ -67,7 +65,6 @@ function saveSessionToken(value) {
       sessionStorage.removeItem(SESSION_TOKEN_KEY);
     }
   } catch {
-    // Ignore sessionStorage restrictions
   }
 }
 
@@ -214,7 +211,6 @@ function renderResults({ repoUrl, owner, repo, branch, rateLimit, prioritization
 
   resetAiTriagePanel();
 
-  // Always show "Copy for AI Audit"; only show "Run AI Triage" when findings exist
   elements.copyAiAuditBtn.hidden = false;
   elements.runAiTriageBtn.hidden = scanResult.findings.length === 0;
 
@@ -224,7 +220,6 @@ function renderResults({ repoUrl, owner, repo, branch, rateLimit, prioritization
   elements.verdictSummary.textContent = scanResult.verdictSummary;
   elements.riskScoreValue.textContent = String(scanResult.riskScore);
 
-  // Render metadata strip safely
   elements.scanMeta.replaceChildren();
   const metaItems = [
     `Repo: ${owner}/${repo} (${branch})`,
@@ -243,7 +238,6 @@ function renderResults({ repoUrl, owner, repo, branch, rateLimit, prioritization
     elements.scanMeta.appendChild(span);
   }
 
-  // Group findings by severity using safe DOM construction
   elements.findingsContainer.replaceChildren();
 
   if (scanResult.findings.length === 0) {

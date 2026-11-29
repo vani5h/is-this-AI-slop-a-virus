@@ -1,4 +1,4 @@
-const MAX_PAYLOAD_BYTES = 15 * 1024; // 15 KB strict cap
+const MAX_PAYLOAD_BYTES = 15 * 1024;
 const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
@@ -29,7 +29,7 @@ function isAllowedOrigin(origin, env) {
     return true;
   }
   const configured = (env.ALLOWED_ORIGIN || '').trim().replace(/\/+$/, '');
-  if (configured && configured !== 'https://YOUR_USERNAME.github.io' && origin === configured) {
+  if (configured && origin === configured) {
     return true;
   }
   return false;
