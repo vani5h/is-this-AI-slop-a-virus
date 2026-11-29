@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>is-this-AI-slop-a-virus — GitHub Static Triage Scanner</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="site-header">
+      <div class="brand-row">
+        <span class="brand-badge" aria-hidden="true">STATIC TRIAGE</span>
+        <h1>is-this-AI-slop-a-virus</h1>
+      </div>
+      <p class="subtitle">
+        Client-side static scanner for public GitHub repositories. Checks install hooks,
+        exfiltration targets, obfuscation, and AI prompt injections before you clone or run.
+      </p>
+    </header>
+
+    <main>
+      <section class="card scan-form-card" aria-label="Repository scan form">
+        <form id="scan-form" novalidate>
+          <div class="field-group">
+            <label for="repo-url">Public GitHub Repository URL</label>
+            <div class="input-row">
+              <input
+                id="repo-url"
+                name="repoUrl"
+                type="url"
+                placeholder="https://github.com/owner/repo"
+                autocomplete="url"
+                spellcheck="false"
+                required
+              />
+              <button id="scan-btn" type="submit" class="btn btn-primary">
+                Scan Repository
+              </button>
+              <button id="cancel-btn" type="button" class="btn btn-secondary" hidden>
+                Cancel
+              </button>
+            </div>
+            <p class="field-hint">
+              Supports standard repo URLs (e.g. <code>https://github.com/owner/repo</code> or
+              <code>.../tree/branch</code>).
+            </p>
+          </div>
+
+          <details class="token-details">
+            <summary>Optional: GitHub Personal Access Token (raises API limit from 60 to 5,000 req/hr)</summary>
+            <div class="token-body">
+              <label for="github-token">Personal Access Token (optional)</label>
+              <div class="input-row">
+                <input
+                  id="github-token"
+                  name="githubToken"
+                  type="password"
+                  placeholder="ghp_... or github_pat_..."
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <button id="clear-token-btn" type="button" class="btn btn-ghost">
+                  Clear Token
+                </button>
+              </div>
+              <p class="field-hint">
+                Stored <strong>only in memory and <code>sessionStorage</code></strong> for this tab session—never
+                written to <code>localStorage</code> or sent anywhere other than <code>api.github.com</code>.
+                Public repos require no scopes.
+              </p>
+            </div>
+          </details>
+        </form>
+      </section>
+
+      <section id="progress-section" class="card progress-card" hidden aria-live="polite">
+        <div class="progress-header">
+          <span id="progress-status">Preparing scan...</span>
+          <span id="progress-count" class="mono">0 / 0</span>
+        </div>
+        <div
+          class="progress-track"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+          id="progress-bar-container"
+        >
+          <div id="progress-bar-fill" class="progress-fill" style="width: 0%"></div>
+        </div>
+        <p id="progress-detail" class="progress-detail mono"></p>
+      </section>
+
+      <section id="error-banner" class="banner banner-error" role="alert" hidden></section>
+      <section id="truncation-banner" class="banner banner-warning" role="status" hidden></section>
+
+      <section id="results-section" hidden aria-label="Scan results">
+        <div id="verdict-card" class="card verdict-card">
+          <div class="verdict-top">
+            <div>
+              <span class="verdict-eyebrow">Overall Risk Verdict</span>
+              <div class="verdict-heading-row">
+                <span id="verdict-badge" class="severity-badge"></span>
+                <h2 id="verdict-title"></h2>
+              </div>
+              <p id="verdict-summary" class="verdict-summary"></p>
+            </div>
+            <div class="score-box">
+              <span class="score-label">Risk Score</span>
+              <span id="risk-score-value" class="score-value mono">0</span>
+            </div>
+          </div>
+
+          <div id="scan-meta" class="scan-meta"></div>
+
+          <div class="ai-actions-bar">
+            <button id="run-ai-triage-btn" type="button" class="btn btn-primary" hidden>
+              Run AI Triage
+            </button>
+            <button id="copy-ai-audit-btn" type="button" class="btn btn-secondary">
+              Copy for AI Audit
+            </button>
+          </div>
+
+          <div class="disclaimer-box" role="note">
+            <strong>Triage Disclaimer:</strong> Static pattern matching is a heuristic triage tool,
+            <em>not</em> a guarantee of safety. Clean results do not prove a repository is benign—obfuscated
+            logic, runtime downloads, binary blobs, or files outside the 50-file scan cap are not fully covered.
+          </div>
+        </div>
+
+        <div id="ai-triage-section" class="card ai-triage-card" hidden aria-live="polite">
+          <div id="ai-triage-status" class="ai-status-box" hidden></div>
+          <div id="ai-triage-content"></div>
+        </div>
+
+        <div id="findings-container" class="findings-container"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        100% static client-side scanner (vanilla HTML, CSS &amp; ES Modules). No backend, no telemetry.
+      </p>
+    </footer>
+  </div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
