@@ -8,6 +8,10 @@
   --accent: #58a6ff;
   --accent-hover: #79b8ff;
 
+  --critical-bg: rgba(255, 56, 96, 0.16);
+  --critical-border: rgba(255, 77, 109, 0.55);
+  --critical-text: #ff5c7c;
+
   --high-bg: rgba(248, 81, 73, 0.14);
   --high-border: rgba(248, 81, 73, 0.45);
   --high-text: #ff7b72;
@@ -351,6 +355,12 @@ input:focus {
   border: 1px solid transparent;
 }
 
+.sev-CRITICAL {
+  background: var(--critical-bg);
+  border-color: var(--critical-border);
+  color: var(--critical-text);
+}
+
 .sev-HIGH {
   background: var(--high-bg);
   border-color: var(--high-border);
@@ -401,6 +411,10 @@ input:focus {
   margin-bottom: 0.75rem;
 }
 
+.finding-card.border-CRITICAL {
+  border-left: 4px solid var(--critical-text);
+}
+
 .finding-card.border-HIGH {
   border-left: 4px solid var(--high-text);
 }
@@ -446,8 +460,87 @@ input:focus {
 }
 
 .finding-why {
-  margin: 0.5rem 0 0.65rem;
+  margin: 0.5rem 0 0.4rem;
   font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.finding-recommendation {
+  margin: 0 0 0.65rem;
+  font-size: 0.86rem;
+  color: #cfe0f5;
+}
+
+.finding-recommendation strong {
+  color: var(--accent);
+}
+
+.findings-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 0.7rem 0.95rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  font-size: 0.88rem;
+  color: var(--text);
+  user-select: none;
+}
+
+.filter-toggle input[type="checkbox"] {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.filter-summary {
+  font-size: 0.83rem;
+  color: var(--text-muted);
+}
+
+.meta-badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+
+.category-badge {
+  background: rgba(88, 166, 255, 0.1);
+  border-color: rgba(88, 166, 255, 0.3);
+  color: #9ecbff;
+}
+
+.conf-High {
+  background: var(--high-bg);
+  border-color: var(--high-border);
+  color: var(--high-text);
+}
+
+.conf-Medium {
+  background: var(--medium-bg);
+  border-color: var(--medium-border);
+  color: var(--medium-text);
+}
+
+.conf-Low {
+  background: rgba(152, 166, 189, 0.12);
+  border-color: rgba(152, 166, 189, 0.35);
   color: var(--text-muted);
 }
 

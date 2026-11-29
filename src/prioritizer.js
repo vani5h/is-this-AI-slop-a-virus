@@ -29,7 +29,8 @@ const LOCKFILES = new Set([
 
 const BINARY_EXTENSIONS = new Set([
   '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.bmp', '.tiff', '.avif',
-  '.exe', '.dll', '.so', '.dylib', '.bin', '.dat', '.class', '.jar', '.war',
+  '.exe', '.dll', '.so', '.dylib', '.dmg', '.pkg', '.elf', '.scr', '.vbs', '.msi',
+  '.bin', '.dat', '.class', '.jar', '.war',
   '.pyc', '.pyo', '.pyd', '.o', '.a', '.lib', '.wasm',
   '.zip', '.tar', '.gz', '.bz2', '.xz', '.7z', '.rar', '.tgz',
   '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx',
@@ -44,9 +45,12 @@ const TIER1_EXACT_NAMES = new Set([
   'pyproject.toml',
   'makefile',
   'dockerfile',
+  '.npmrc',
+  'pip.conf',
+  'pip.ini',
 ]);
 
-const TIER1_EXTENSIONS = new Set(['.sh', '.ps1', '.bat']);
+const TIER1_EXTENSIONS = new Set(['.sh', '.bash', '.zsh', '.ps1', '.bat', '.cmd', '.plist']);
 
 const TIER2_EXACT_PATHS = new Set([
   '.claude/settings.json',
@@ -62,7 +66,7 @@ const TIER2_EXACT_NAMES = new Set([
   '.clinerules',
 ]);
 
-const TIER3_EXTENSIONS = new Set(['.js', '.ts', '.py', '.go', '.rb']);
+const TIER3_EXTENSIONS = new Set(['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.py', '.go', '.rb']);
 
 function getExtension(lowerName) {
   const dotIdx = lowerName.lastIndexOf('.');

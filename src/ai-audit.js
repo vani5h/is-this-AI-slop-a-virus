@@ -1,5 +1,17 @@
+import { formatBytes, getConfidenceLevel } from './scanner.js';
+
 const MAX_AUDIT_BYTES = 15 * 1024;
-const SEVERITY_RANK = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+const SEVERITY_RANK = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
+
+export function sortFindingsForAudit(findings) {
+  return [...findings].sort((a, b) => {
+    const sevDiff = (SEVERITY_RANK[a.severity] ?? 9) - (SEVERITY_RANK[b.severity] ?? 9);
+    if (sevDiff !== 0) {
+      return sevDiff;
+    }
+    return (b.confidence ?? 0) - (a.confidence ?? 0);
+  });
+}
 
 export class AiTriageError extends Error {
   constructor(code, message, status = null) {
@@ -12,9 +24,7 @@ export class AiTriageError extends Error {
 
 export function buildAuditPayload({ owner, repo, findings }) {
   const repoName = `${owner}/${repo}`;
-  const sorted = [...findings].sort(
-    (a, b) => (SEVERITY_RANK[a.severity] ?? 9) - (SEVERITY_RANK[b.severity] ?? 9)
-  );
+  const sorted = sortFindingsForAudit(findings);
 
   const encoder = new TextEncoder();
   const included = [];
@@ -22,8 +32,10 @@ export function buildAuditPayload({ owner, repo, findings }) {
   for (const item of sorted) {
     const candidate = {
       filePath: item.filePath,
-      line: item.line,
+      line: typeof item.line === 'number' && item.line >= 1 ? item.line : 1,
       severity: item.severity,
+      category: item.category || 'Uncategorized',
+      confidence: typeof item.confidence === 'number' ? item.confidence : 0.5,
       ruleName: item.ruleName,
       snippet: item.snippet.slice(0, 300),
     };
@@ -173,20 +185,33 @@ export function formatAuditMarkdownPrompt({
     return header.join('\n');
   }
 
+  const sortedFindings = sortFindingsForAudit(findings);
   const sections = [...header, '', '### Flagged Snippets'];
 
-  findings.forEach((f, idx) => {
+  sortedFindings.forEach((f, idx) => {
     const fence = getSafeFence(f.snippet);
-    sections.push(
+    const confLevel = f.confidenceLabel || getConfidenceLevel(f.confidence);
+    const confNumeric =
+      typeof f.confidence === 'number' ? ` (${f.confidence.toFixed(2)})` : '';
+    const categoryLabel = f.category ? `[${f.category}] ` : '';
+    const locationText = f.isBinary
+      ? `\`${f.filePath}\` (${formatBytes(f.size)})`
+      : `\`${f.filePath}:${f.line}\``;
+    const reason = f.description || f.why || '';
+
+    const entryLines = [
       '',
-      `#### ${idx + 1}. [${f.severity}] ${f.ruleName}`,
-      `- **Location:** \`${f.filePath}:${f.line}\``,
+      `#### ${idx + 1}. [${f.severity}] ${categoryLabel}${f.ruleName} — Confidence: ${confLevel}${confNumeric}`,
+      `- **Location:** ${locationText}`,
       `- **Link:** ${f.githubUrl}`,
-      `- **Why flagged:** ${f.why}`,
-      `${fence}`,
-      f.snippet,
-      `${fence}`
-    );
+      `- **Why flagged:** ${reason}`,
+    ];
+    if (f.recommendation) {
+      entryLines.push(`- **Recommendation:** ${f.recommendation}`);
+    }
+    entryLines.push(`${fence}`, f.snippet, `${fence}`);
+
+    sections.push(...entryLines);
   });
 
   return sections.join('\n');

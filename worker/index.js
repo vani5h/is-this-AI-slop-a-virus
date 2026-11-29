@@ -100,6 +100,8 @@ function buildUserPrompt(repo, findings) {
     filePath: f.filePath,
     line: f.line,
     severity: typeof f.severity === 'string' ? f.severity : 'UNKNOWN',
+    category: typeof f.category === 'string' ? f.category : 'Uncategorized',
+    confidence: typeof f.confidence === 'number' ? f.confidence : null,
     rule: f.ruleName,
     snippet: f.snippet,
   }));

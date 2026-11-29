@@ -1,6 +1,12 @@
 import { parseGitHubRepoUrl, fetchRepoTree, fetchRawFiles } from './github.js';
 import { prioritizeFiles, MAX_SCAN_FILES } from './prioritizer.js';
-import { scanFiles, SEVERITY_ORDER } from './scanner.js';
+import {
+  scanFiles,
+  detectSuspiciousBinaries,
+  formatBytes,
+  getConfidenceLevel,
+  SEVERITY_ORDER,
+} from './scanner.js';
 import {
   requestAiTriage,
   formatAuditMarkdownPrompt,
@@ -37,6 +43,9 @@ const elements = {
   aiTriageSection: document.getElementById('ai-triage-section'),
   aiTriageStatus: document.getElementById('ai-triage-status'),
   aiTriageContent: document.getElementById('ai-triage-content'),
+  findingsToolbar: document.getElementById('findings-toolbar'),
+  hideLowConfidenceToggle: document.getElementById('hide-low-confidence-toggle'),
+  findingsFilterSummary: document.getElementById('findings-filter-summary'),
   findingsContainer: document.getElementById('findings-container'),
 };
 
@@ -199,58 +208,48 @@ function renderAiTriageResult(result) {
   }
 }
 
-function renderResults({ repoUrl, owner, repo, branch, rateLimit, prioritization, scanResult }) {
-  lastScanContext = {
-    repoUrl,
-    owner,
-    repo,
-    branch,
-    findings: scanResult.findings,
-    verdictTitle: scanResult.verdictTitle,
-  };
-
-  resetAiTriagePanel();
-
-  elements.copyAiAuditBtn.hidden = false;
-  elements.runAiTriageBtn.hidden = scanResult.findings.length === 0;
-
-  elements.verdictBadge.className = `severity-badge sev-${scanResult.verdict}`;
-  elements.verdictBadge.textContent = scanResult.verdict === 'CLEAN' ? 'NO FINDINGS' : scanResult.verdict;
-  elements.verdictTitle.textContent = scanResult.verdictTitle;
-  elements.verdictSummary.textContent = scanResult.verdictSummary;
-  elements.riskScoreValue.textContent = String(scanResult.riskScore);
-
-  elements.scanMeta.replaceChildren();
-  const metaItems = [
-    `Repo: ${owner}/${repo} (${branch})`,
-    `Files scanned: ${scanResult.scannedFileCount} / ${prioritization.selected.length}`,
-    `High: ${scanResult.counts.HIGH}`,
-    `Medium: ${scanResult.counts.MEDIUM}`,
-    `Low: ${scanResult.counts.LOW}`,
-  ];
-  if (rateLimit && rateLimit.remaining !== null && rateLimit.limit !== null) {
-    metaItems.push(`GitHub API remaining: ${rateLimit.remaining}/${rateLimit.limit}`);
-  }
-
-  for (const text of metaItems) {
-    const span = document.createElement('span');
-    span.textContent = text;
-    elements.scanMeta.appendChild(span);
-  }
-
+function renderFindingsList() {
   elements.findingsContainer.replaceChildren();
 
-  if (scanResult.findings.length === 0) {
+  if (!lastScanContext) {
+    elements.findingsToolbar.hidden = true;
+    return;
+  }
+
+  const allFindings = lastScanContext.findings;
+  if (allFindings.length === 0) {
+    elements.findingsToolbar.hidden = true;
     const emptyCard = document.createElement('div');
     emptyCard.className = 'card empty-findings';
-    emptyCard.textContent = 'No matching static rules triggered in the scanned files.';
+    emptyCard.textContent = 'No matching static rules or suspicious binaries triggered.';
     elements.findingsContainer.appendChild(emptyCard);
-    elements.resultsSection.hidden = false;
+    return;
+  }
+
+  elements.findingsToolbar.hidden = false;
+  const hideLow = elements.hideLowConfidenceToggle.checked;
+  const lowConfidenceCount = allFindings.filter((f) => (f.confidence ?? 0.5) < 0.5).length;
+  const visibleFindings = hideLow
+    ? allFindings.filter((f) => (f.confidence ?? 0.5) >= 0.5)
+    : allFindings;
+
+  if (hideLow && lowConfidenceCount > 0) {
+    elements.findingsFilterSummary.textContent = `Showing ${visibleFindings.length} of ${allFindings.length} findings (${lowConfidenceCount} low-confidence hidden)`;
+  } else {
+    elements.findingsFilterSummary.textContent = `Showing ${visibleFindings.length} of ${allFindings.length} findings`;
+  }
+
+  if (visibleFindings.length === 0) {
+    const emptyFiltered = document.createElement('div');
+    emptyFiltered.className = 'card empty-findings';
+    emptyFiltered.textContent =
+      'All findings are low-confidence and currently hidden by the filter above.';
+    elements.findingsContainer.appendChild(emptyFiltered);
     return;
   }
 
   for (const severity of SEVERITY_ORDER) {
-    const groupFindings = scanResult.findings.filter((f) => f.severity === severity);
+    const groupFindings = visibleFindings.filter((f) => f.severity === severity);
     if (groupFindings.length === 0) {
       continue;
     }
@@ -288,9 +287,27 @@ function renderResults({ repoUrl, owner, repo, branch, rateLimit, prioritization
       ruleEl.textContent = finding.ruleName;
       titleWrap.appendChild(ruleEl);
 
+      if (finding.category) {
+        const categoryEl = document.createElement('span');
+        categoryEl.className = 'meta-badge category-badge';
+        categoryEl.textContent = finding.category;
+        titleWrap.appendChild(categoryEl);
+      }
+
+      const confLevel = finding.confidenceLabel || getConfidenceLevel(finding.confidence);
+      const confEl = document.createElement('span');
+      confEl.className = `meta-badge conf-${confLevel}`;
+      confEl.textContent = `Confidence: ${confLevel}`;
+      if (typeof finding.confidence === 'number') {
+        confEl.title = `Confidence score: ${finding.confidence.toFixed(2)}`;
+      }
+      titleWrap.appendChild(confEl);
+
       const linkEl = document.createElement('a');
       linkEl.className = 'finding-link';
-      linkEl.textContent = `${finding.filePath}:${finding.line}`;
+      linkEl.textContent = finding.isBinary
+        ? `${finding.filePath} (${formatBytes(finding.size)})`
+        : `${finding.filePath}:${finding.line}`;
       if (isSafeGitHubUrl(finding.githubUrl)) {
         linkEl.href = finding.githubUrl;
         linkEl.target = '_blank';
@@ -300,9 +317,22 @@ function renderResults({ repoUrl, owner, repo, branch, rateLimit, prioritization
       cardHeader.appendChild(titleWrap);
       cardHeader.appendChild(linkEl);
 
-      const whyEl = document.createElement('p');
-      whyEl.className = 'finding-why';
-      whyEl.textContent = finding.why;
+      const descEl = document.createElement('p');
+      descEl.className = 'finding-why';
+      descEl.textContent = finding.description || finding.why || '';
+
+      card.appendChild(cardHeader);
+      card.appendChild(descEl);
+
+      if (finding.recommendation) {
+        const recEl = document.createElement('p');
+        recEl.className = 'finding-recommendation';
+        const labelEl = document.createElement('strong');
+        labelEl.textContent = 'Next step: ';
+        recEl.appendChild(labelEl);
+        recEl.appendChild(document.createTextNode(finding.recommendation));
+        card.appendChild(recEl);
+      }
 
       const snippetEl = document.createElement('pre');
       snippetEl.className = 'finding-snippet';
@@ -310,15 +340,55 @@ function renderResults({ repoUrl, owner, repo, branch, rateLimit, prioritization
       codeEl.textContent = finding.snippet;
       snippetEl.appendChild(codeEl);
 
-      card.appendChild(cardHeader);
-      card.appendChild(whyEl);
       card.appendChild(snippetEl);
       groupSection.appendChild(card);
     }
 
     elements.findingsContainer.appendChild(groupSection);
   }
+}
 
+function renderResults({ repoUrl, owner, repo, branch, rateLimit, prioritization, scanResult }) {
+  lastScanContext = {
+    repoUrl,
+    owner,
+    repo,
+    branch,
+    findings: scanResult.findings,
+    verdictTitle: scanResult.verdictTitle,
+  };
+
+  resetAiTriagePanel();
+
+  elements.copyAiAuditBtn.hidden = false;
+  elements.runAiTriageBtn.hidden = scanResult.findings.length === 0;
+
+  elements.verdictBadge.className = `severity-badge sev-${scanResult.verdict}`;
+  elements.verdictBadge.textContent = scanResult.verdict === 'CLEAN' ? 'NO FINDINGS' : scanResult.verdict;
+  elements.verdictTitle.textContent = scanResult.verdictTitle;
+  elements.verdictSummary.textContent = scanResult.verdictSummary;
+  elements.riskScoreValue.textContent = String(scanResult.riskScore);
+
+  elements.scanMeta.replaceChildren();
+  const metaItems = [
+    `Repo: ${owner}/${repo} (${branch})`,
+    `Files scanned: ${scanResult.scannedFileCount} / ${prioritization.selected.length}`,
+    `Critical: ${scanResult.counts.CRITICAL ?? 0}`,
+    `High: ${scanResult.counts.HIGH ?? 0}`,
+    `Medium: ${scanResult.counts.MEDIUM ?? 0}`,
+    `Low: ${scanResult.counts.LOW ?? 0}`,
+  ];
+  if (rateLimit && rateLimit.remaining !== null && rateLimit.limit !== null) {
+    metaItems.push(`GitHub API remaining: ${rateLimit.remaining}/${rateLimit.limit}`);
+  }
+
+  for (const text of metaItems) {
+    const span = document.createElement('span');
+    span.textContent = text;
+    elements.scanMeta.appendChild(span);
+  }
+
+  renderFindingsList();
   elements.resultsSection.hidden = false;
 }
 
@@ -416,6 +486,13 @@ async function handleScanSubmit(event) {
       signal,
     });
 
+    const binaryFindings = detectSuspiciousBinaries({
+      owner: parsed.owner,
+      repo: parsed.repo,
+      branch: treeResult.branch,
+      tree: treeResult.tree,
+    });
+
     const prioritization = prioritizeFiles(treeResult.tree, MAX_SCAN_FILES);
 
     if (prioritization.selected.length === 0) {
@@ -424,6 +501,26 @@ async function handleScanSubmit(event) {
         prioritization,
         treeTruncated: treeResult.treeTruncated,
       });
+      const scanResult =
+        binaryFindings.length > 0
+          ? scanFiles({
+              owner: parsed.owner,
+              repo: parsed.repo,
+              branch: treeResult.branch,
+              files: [],
+              binaryFindings,
+            })
+          : {
+              findings: [],
+              counts: { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 },
+              riskScore: 0,
+              verdict: 'CLEAN',
+              verdictTitle: 'No Prioritized Files Found',
+              verdictSummary:
+                'No manifests, scripts, AI config files, suspicious binaries, or supported source files were found in this repository.',
+              scannedFileCount: 0,
+              skippedFileCount: 0,
+            };
       renderResults({
         repoUrl: normalizedRepoUrl,
         owner: parsed.owner,
@@ -431,17 +528,7 @@ async function handleScanSubmit(event) {
         branch: treeResult.branch,
         rateLimit: treeResult.rateLimit,
         prioritization,
-        scanResult: {
-          findings: [],
-          counts: { HIGH: 0, MEDIUM: 0, LOW: 0 },
-          riskScore: 0,
-          verdict: 'CLEAN',
-          verdictTitle: 'No Prioritized Files Found',
-          verdictSummary:
-            'No manifests, scripts, AI config files, or supported source files (.js, .ts, .py, .go, .rb) were found in this repository.',
-          scannedFileCount: 0,
-          skippedFileCount: 0,
-        },
+        scanResult,
       });
       return;
     }
@@ -475,6 +562,7 @@ async function handleScanSubmit(event) {
       repo: parsed.repo,
       branch: treeResult.branch,
       files: fetchedFiles,
+      binaryFindings,
     });
 
     showTruncationNotice({
@@ -520,6 +608,7 @@ elements.cancelBtn.addEventListener('click', () => {
 
 elements.runAiTriageBtn.addEventListener('click', handleRunAiTriage);
 elements.copyAiAuditBtn.addEventListener('click', handleCopyForAiAudit);
+elements.hideLowConfidenceToggle.addEventListener('change', renderFindingsList);
 elements.form.addEventListener('submit', handleScanSubmit);
 
 loadSessionToken();
