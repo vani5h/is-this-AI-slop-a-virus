@@ -19,7 +19,7 @@ Client-side static triage scanner for public GitHub repositories. Checks install
 ## How it works
 
 - **Static frontend:** Plain HTML, CSS, and vanilla ES modules hosted on GitHub Pages with no build step.
-- **GitHub API usage:** Fetches the file tree once via the GitHub REST API, then pulls file contents from `raw.githubusercontent.com`.
+- **GitHub API usage:** Fetches the file tree once via the GitHub REST API, then pulls file contents from `raw.githubusercontent.com`, so you don't have to download or upload any files of interest.
 - **Optional GitHub PAT:** Kept only in memory and `sessionStorage` for the current tab to raise the GitHub rate limit from 60 to 5,000 requests/hour.
 - **Prioritized 50-file scan:** Skips binaries, `node_modules/`, `dist/`, `.git/`, `.venv/`, and lockfiles, scanning high-risk files first:
   1. Manifests and scripts (`package.json`, `setup.py`, `pyproject.toml`, `Makefile`, `Dockerfile*`, `.sh`, `.ps1`, `.bat`)
