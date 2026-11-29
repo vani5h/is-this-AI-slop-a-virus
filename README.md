@@ -1,7 +1,8 @@
 <div align="center">
+  
 # is-this-AI-slop-a-virus
 
-**IT IS NOT A GUARANTEE THAT THERE IS NO MALWARE. Rather, if it flags something malicious, then there was a low-effort malware. A clean result only means no obvious threats were found..**
+**IT IS NOT A GUARANTEE THAT THERE IS NO MALWARE. Rather, if it flags something malicious, then there was a low-effort malware. A clean result only means no obvious threats were found.**
 
 This is merely a tool to quickly check if AI slop repo contains a low effort attempt to hide malicious code in there, not a high-level security measure.
 
